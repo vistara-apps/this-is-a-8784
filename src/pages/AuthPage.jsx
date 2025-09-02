@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useUser } from '../contexts/UserContext'
-import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react'
+import { Mail, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import CTAButton from '../components/CTAButton'
 
 const AuthPage = () => {
@@ -16,8 +16,17 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const { login } = useUser()
+  const { user, login, register, isAuthenticated } = useUser()
   const navigate = useNavigate()
+  const location = useLocation()
+  
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      const from = location.state?.from || '/analysis'
+      navigate(from, { replace: true })
+    }
+  }, [isAuthenticated, navigate, location])
 
   const handleChange = (e) => {
     setFormData(prev => ({
@@ -33,28 +42,28 @@ const AuthPage = () => {
     setError('')
 
     try {
-      if (!isLogin) {
+      if (isLogin) {
+        // Login with email and password
+        await login(formData.email, formData.password)
+      } else {
+        // Validate passwords for registration
         if (formData.password !== formData.confirmPassword) {
           throw new Error('Passwords do not match')
         }
-        if (formData.password.length < 6) {
-          throw new Error('Password must be at least 6 characters')
+        
+        if (formData.password.length < 8) {
+          throw new Error('Password must be at least 8 characters')
         }
+        
+        // Register new user
+        await register(formData.email, formData.password, {
+          name: formData.name
+        })
       }
-
-      // Simulate authentication (in production, this would be real API calls)
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
-      const userData = {
-        userId: Date.now().toString(),
-        email: formData.email,
-        name: formData.name || formData.email.split('@')[0],
-        subscriptionStatus: 'trial',
-        createdAt: new Date().toISOString()
-      }
-
-      login(userData)
-      navigate('/analysis')
+      
+      // Navigate to the requested page or default to analysis
+      const from = location.state?.from || '/analysis'
+      navigate(from, { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -72,10 +81,36 @@ const AuthPage = () => {
       name: ''
     })
   }
+  
+  const handleForgotPassword = async () => {
+    try {
+      setLoading(true)
+      
+      const email = prompt('Please enter your email address to receive a password reset link')
+      
+      if (!email) {
+        setLoading(false)
+        return
+      }
+      
+      // Call Supabase auth resetPasswordForEmail
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+      
+      if (error) throw error
+      
+      alert('Password reset link has been sent to your email address')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+      <div className="max-w-md w-full space-y-8 bg-surface p-8 rounded-lg shadow-card">
         <div>
           <div className="flex justify-center">
             <div className="w-16 h-16 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
@@ -88,6 +123,7 @@ const AuthPage = () => {
           <p className="mt-2 text-center text-sm text-gray-600">
             {isLogin ? "Don't have an account? " : "Already have an account? "}
             <button
+              type="button"
               onClick={toggleMode}
               className="font-medium text-primary hover:text-blue-600 transition-colors"
             >
@@ -138,6 +174,7 @@ const AuthPage = () => {
                   onChange={handleChange}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Enter your email"
+                  autoComplete="email"
                 />
               </div>
             </div>
@@ -159,6 +196,7 @@ const AuthPage = () => {
                   onChange={handleChange}
                   className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Enter your password"
+                  autoComplete={isLogin ? "current-password" : "new-password"}
                 />
                 <button
                   type="button"
@@ -172,6 +210,11 @@ const AuthPage = () => {
                   )}
                 </button>
               </div>
+              {!isLogin && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Password must be at least 8 characters long
+                </p>
+              )}
             </div>
 
             {!isLogin && (
@@ -192,6 +235,7 @@ const AuthPage = () => {
                     onChange={handleChange}
                     className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                     placeholder="Confirm your password"
+                    autoComplete="new-password"
                   />
                 </div>
               </div>
@@ -199,7 +243,8 @@ const AuthPage = () => {
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start">
+              <AlertCircle className="h-5 w-5 text-red-500 mr-3 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
@@ -218,6 +263,7 @@ const AuthPage = () => {
             <div className="text-center">
               <button
                 type="button"
+                onClick={() => navigate('/reset-password')}
                 className="text-sm text-primary hover:text-blue-600 transition-colors"
               >
                 Forgot your password?

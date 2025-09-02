@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useUser } from '../contexts/UserContext'
-import { User, LogOut, Menu } from 'lucide-react'
+import { User, LogOut } from 'lucide-react'
+import MobileMenu from './MobileMenu'
 
 const Header = () => {
   const { user, logout, isAuthenticated } = useUser()
@@ -10,8 +11,8 @@ const Header = () => {
   const isActive = (path) => location.pathname === path
 
   return (
-    <header className="bg-surface shadow-card border-b border-gray-200">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="bg-surface shadow-card border-b border-gray-200 sticky top-0 z-40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
@@ -21,7 +22,7 @@ const Header = () => {
             <span className="text-xl font-bold text-textPrimary">HairRevive AI</span>
           </Link>
 
-          {/* Navigation */}
+          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-8">
             <Link
               to="/"
@@ -61,16 +62,20 @@ const Header = () => {
             </Link>
           </nav>
 
-          {/* User Actions */}
-          <div className="flex items-center space-x-4">
+          {/* User Actions - Desktop */}
+          <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated ? (
               <div className="flex items-center space-x-3">
                 <div className="flex items-center space-x-2">
-                  <User className="w-4 h-4 text-gray-600" />
-                  <span className="text-sm text-gray-700">{user.email}</span>
-                  {user.subscriptionStatus === 'active' && (
-                    <span className="px-2 py-1 text-xs bg-accent text-white rounded-full">Pro</span>
-                  )}
+                  <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                    <User className="w-4 h-4 text-gray-600" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-gray-700">{user.name || user.email}</span>
+                    {user.subscriptionStatus === 'active' && (
+                      <span className="text-xs text-accent">Pro Member</span>
+                    )}
+                  </div>
                 </div>
                 <button
                   onClick={logout}
@@ -88,6 +93,18 @@ const Header = () => {
                 Sign In
               </Link>
             )}
+          </div>
+          
+          {/* Mobile Menu Button */}
+          <div className="md:hidden flex items-center">
+            {isAuthenticated && (
+              <div className="mr-4">
+                <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4 text-gray-600" />
+                </div>
+              </div>
+            )}
+            <MobileMenu />
           </div>
         </div>
       </div>

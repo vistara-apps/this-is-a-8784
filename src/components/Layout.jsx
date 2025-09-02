@@ -1,13 +1,18 @@
 import React from 'react'
+import { Outlet } from 'react-router-dom'
 import Header from './Header'
 import Footer from './Footer'
 
-const Layout = ({ children }) => {
+/**
+ * Layout component for consistent page structure
+ * @returns {React.ReactNode} Layout component with header, content, and footer
+ */
+const Layout = () => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="flex-1">
-        {children}
+      <main className="flex-grow">
+        <Outlet />
       </main>
       <Footer />
     </div>
@@ -15,3 +20,4 @@ const Layout = ({ children }) => {
 }
 
 export default Layout
+
